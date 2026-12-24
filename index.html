@@ -1,642 +1,203 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Muscu">
-<title>Muscu</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231f45d6'/><path d='M14 26v12M20 22v20M44 22v20M50 26v12M20 32h24' stroke='white' stroke-width='5' stroke-linecap='round'/></svg>">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
-<style>
-  :root{
-    --paper:#ffffff; --ink:#000000; --soft:#f1f2f4; --line:#dcdfe3; --mut:#646a73;
-    --blue:#1f45d6; --onblue:#ffffff; --red:#c8261d;
-    --f:"Archivo", system-ui, -apple-system, sans-serif;
-  }
-  @media (prefers-color-scheme: dark){
-    :root{ --paper:#000000; --ink:#ffffff; --soft:#17181b; --line:#2b2e33; --mut:#9aa0a8; --blue:#6a87ff; --onblue:#000000; --red:#ff5d52; }
-  }
-  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html{-webkit-text-size-adjust:100%}
-  body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.45 var(--f)}
-  button{cursor:pointer;font-family:var(--f)}
-  :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
-  .app{max-width:560px;margin:0 auto;padding:0 18px calc(170px + env(safe-area-inset-bottom))}
-
-  .top{display:flex;justify-content:space-between;align-items:baseline;padding:16px 0 0}
-  .brand{font-weight:800;font-stretch:72%;font-size:21px;letter-spacing:-.01em}
-  .match{font-size:14px;color:var(--mut)}
-
-  .head{padding:22px 0 4px}
-  .kick{margin:0;color:var(--mut);font-size:15px}
-  h1{font-weight:800;font-stretch:66%;font-size:54px;line-height:.95;letter-spacing:-.01em;margin:6px 0 12px}
-  .sub{margin:0;color:var(--mut);font-size:15px;max-width:34em}
-  .warn{margin:14px 0 0;padding:10px 12px;border-left:3px solid var(--red);background:var(--soft);font-size:14px}
-  .prog{height:6px;background:var(--soft);margin-top:18px;border-radius:3px;overflow:hidden}
-  .prog i{display:block;height:100%;background:var(--blue);transition:width .3s}
-  .progtxt{margin:7px 0 0;font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
-
-  .week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:22px 0 4px}
-  .d{text-align:center;font-size:12px;color:var(--mut)}
-  .dm{display:grid;place-items:center;height:34px;margin-top:4px;border-radius:6px;font-weight:700;font-size:13px;color:var(--ink)}
-  .dm.plan{box-shadow:inset 0 0 0 1.5px var(--line)}
-  .dm.done{background:var(--ink);color:var(--paper)}
-  .d.is-today .dl{color:var(--ink);font-weight:700}
-  .d.is-today .dm{box-shadow:inset 0 0 0 2px var(--blue)}
-  .ball{width:11px;height:11px;border-radius:50%;background:var(--blue)}
-
-  .lbl{margin:20px 0 0;font-size:14px;color:var(--mut)}
-  .switch{display:flex;gap:8px;overflow-x:auto;margin:10px -18px 8px;padding:4px 18px;scrollbar-width:none}
-  .switch::-webkit-scrollbar{display:none}
-  .sw{flex:0 0 auto;border:1.5px solid var(--line);background:none;color:var(--ink);font-size:14px;font-weight:500;padding:8px 13px;border-radius:8px}
-  .sw b{font-stretch:75%;font-weight:800;margin-right:7px}
-  .sw.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-  .sw.add{color:var(--blue);border-style:dashed}
-
-  .ex{padding:22px 0 20px;border-top:1px solid var(--line)}
-  .exh{display:grid;grid-template-columns:30px 1fr auto;align-items:baseline;gap:4px}
-  .exn{font-weight:800;font-stretch:72%;color:var(--blue);font-size:19px}
-  .ex h2{margin:0;font-size:20px;font-weight:700;font-stretch:88%;line-height:1.2}
-  .tgt{font-weight:700;font-size:16px;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .meta,.tip,.prev{margin:3px 0 0 34px;font-size:14px}
-  .meta,.tip{color:var(--mut)}
-  .prev{margin-top:10px}
-  .prev strong{color:var(--blue)}
-  .prev strong.keep{color:var(--ink)}
-  .sets{margin:12px 0 0 34px}
-  .set{display:grid;grid-template-columns:20px 1fr 1fr 48px;gap:8px;align-items:center;margin-top:8px}
-  .set.nw{grid-template-columns:20px 1fr 48px}
-  .sn{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
-  .set.done .sn{color:var(--blue);font-weight:700}
-  .f{position:relative;display:block}
-  .f input{width:100%;height:48px;border:0;border-radius:8px;background:var(--soft);color:var(--ink);font:700 18px var(--f);padding:0 42px 0 12px;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none}
-  .f input::placeholder{color:var(--mut);font-weight:500}
-  .f input:focus{outline:2px solid var(--blue);outline-offset:0}
-  .f span{position:absolute;right:11px;top:50%;transform:translateY(-50%);font-size:12px;color:var(--mut);pointer-events:none}
-  .ok{height:48px;border-radius:8px;border:1.5px solid var(--line);background:none;color:var(--mut);display:grid;place-items:center;padding:0}
-  .set.done .ok{background:var(--blue);border-color:var(--blue);color:var(--onblue)}
-
-  .end{padding:24px 0 0;border-top:1px solid var(--line)}
-  .btn{display:block;width:100%;height:54px;border:0;border-radius:10px;background:var(--blue);color:var(--onblue);font-weight:700;font-size:17px}
-  .btn.quiet{background:var(--soft);color:var(--ink)}
-  .link{background:none;border:0;padding:12px 0;margin-right:18px;color:var(--mut);font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
-  .link.blue{color:var(--blue)}
-  .link.red{color:var(--red)}
-
-  .h3{font-size:24px;font-weight:800;font-stretch:72%;margin:34px 0 6px;line-height:1.1}
-  .lt{color:var(--blue);margin-right:8px}
-  .note{color:var(--mut);font-size:14px;margin:4px 0 10px;max-width:36em}
-  .list{list-style:none;margin:0;padding:0}
-  .list li{display:flex;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
-  .list li span:last-child{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
-  .tips{padding-left:18px;margin:6px 0 0}
-  .tips li{margin:0 0 10px;font-size:15px;max-width:36em}
-  .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
-  .row small{display:block;color:var(--mut);font-size:13px;margin-top:1px}
-  .st{font-size:13px;color:var(--mut);white-space:nowrap}
-  .val{font-weight:800;font-stretch:78%;font-size:21px;white-space:nowrap;font-variant-numeric:tabular-nums}
-  .empty{color:var(--mut);font-size:15px;padding:8px 0 4px}
-  .in{width:100%;height:46px;border:0;border-radius:8px;background:var(--soft);color:var(--ink);font:600 16px var(--f);padding:0 12px;-webkit-appearance:none;appearance:none}
-  select.in{background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
-  .row select.in{width:auto;min-width:130px;height:40px}
-  .in:focus{outline:2px solid var(--blue);outline-offset:0}
-  .fld{display:block;font-size:13px;color:var(--mut);margin-top:12px}
-  .fld .in{margin-top:5px}
-  .edx{padding:20px 0 18px;border-top:1px solid var(--line)}
-  .edhead{display:flex;justify-content:space-between;align-items:center}
-  .edhead b{font-weight:800;font-stretch:75%;font-size:19px}
-  .mini{border:1.5px solid var(--line);background:none;color:var(--ink);border-radius:8px;width:36px;height:34px;margin-left:6px;font-size:16px;padding:0}
-  .mini:disabled{opacity:.3}
-  .mini.del{color:var(--red)}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
-
-  .tabbar{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:10}
-  .tabbar button{flex:1;max-width:140px;background:none;border:0;padding:15px 0 17px;font-size:14px;font-weight:600;color:var(--mut);box-shadow:inset 0 2px 0 transparent}
-  .tabbar button.on{color:var(--ink);box-shadow:inset 0 2px 0 var(--ink)}
-
-  #timer{position:fixed;left:0;right:0;bottom:calc(54px + env(safe-area-inset-bottom));background:var(--blue);color:var(--onblue);display:flex;align-items:center;gap:10px;padding:12px max(18px, calc(50% - 262px));transform:translateY(100%);visibility:hidden;transition:transform .2s,visibility .2s;z-index:9}
-  #timer.show{transform:none;visibility:visible}
-  #timer.end{background:var(--ink);color:var(--paper)}
-  #tval{font-weight:800;font-stretch:66%;font-size:42px;line-height:1;font-variant-numeric:tabular-nums;min-width:84px}
-  #tlbl{flex:1;font-size:14px;line-height:1.3}
-  #timer button{background:rgba(128,128,128,.22);border:0;color:inherit;border-radius:8px;padding:10px 12px;font-size:14px;font-weight:600}
-  #timer.end button{background:var(--soft)}
-  #tbar{position:absolute;left:0;top:0;height:3px;background:var(--onblue);opacity:.6}
-  @media (prefers-reduced-motion: reduce){ *{transition:none !important} }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STRONG45 | Musculation Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <link rel="stylesheet" href="style.css">
 </head>
-<body>
-<div class="app">
-  <header class="top">
-    <div class="brand">Muscu</div>
-    <div class="match" id="match"></div>
-  </header>
-  <main id="view"></main>
-</div>
+<body class="antialiased">
+    <div id="app">
+        <!-- ÉCRAN DE CONNEXION -->
+        <div v-if="!user" class="min-h-screen flex items-center justify-center bg-black">
+            <div class="glass-card p-10 max-w-md w-full text-center space-y-6">
+                <div class="w-16 h-16 premium-gradient rounded-2xl mx-auto flex items-center justify-center font-bold text-2xl">S</div>
+                <h1 class="text-3xl font-extrabold">Bienvenue sur STRONG45</h1>
+                <p class="text-gray-400">Connecte-toi pour accéder à ton programme premium.</p>
+                <div class="space-y-4">
+                    <input v-model="authData.email" type="email" placeholder="Email" class="w-full p-3 rounded-xl bg-white/5 border border-white/10">
+                    <input v-model="authData.password" type="password" placeholder="Mot de passe" class="w-full p-3 rounded-xl bg-white/5 border border-white/10">
+                    <button @click="handleAuth" class="premium-btn w-full">Se connecter / S'inscrire</button>
+                </div>
+            </div>
+        </div>
 
-<div id="timer" role="timer" aria-live="polite">
-  <div id="tval">1:30</div>
-  <div id="tlbl">Repos</div>
-  <button id="tplus">+15 s</button>
-  <button id="tstop">Passer</button>
-  <div id="tbar"></div>
-</div>
+        <!-- APPLICATION PRINCIPALE -->
+        <nav v-else class="border-b border-white/10 bg-black/50 sticky top-0 z-50 backdrop-blur-xl">
+            <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 premium-gradient rounded-lg flex items-center justify-center font-bold">S</div>
+                    <span class="text-xl font-extrabold tracking-tighter">STRONG45</span>
+                </div>
+                <div class="hidden md:flex gap-8 text-sm font-medium">
+                    <button @click="currentView = 'dashboard'" :class="navClass(currentView === 'dashboard')">Dashboard</button>
+                    <button @click="currentView = 'planning'" :class="navClass(currentView === 'planning')">Planning</button>
+                    <button @click="currentView = 'community'" :class="navClass(currentView === 'community')">Communauté</button>
+                    <button @click="currentView = 'shop'" :class="navClass(currentView === 'shop')">Boutique</button>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="bg-white/5 px-3 py-1.5 rounded-full border border-white/10 flex items-center gap-2">
+                        <span class="text-yellow-400">🪙</span>
+                        <span class="font-bold">{{ user.coins }}</span>
+                    </div>
+                    <button @click="logout" class="text-xs text-gray-500 hover:text-white">Déconnexion</button>
+                </div>
+            </div>
+        </nav>
 
-<nav class="tabbar">
-  <button data-tab="today" class="on">Séance</button>
-  <button data-tab="plan">Programme</button>
-  <button data-tab="hist">Progrès</button>
-  <button data-tab="set">Réglages</button>
-</nav>
+        <main class="max-w-7xl mx-auto p-6 md:p-10">
+            <!-- DASHBOARD -->
+            <div v-if="currentView === 'dashboard'" class="animate-fade space-y-8">
+                <header>
+                    <h1 class="text-5xl font-extrabold italic">HELLO, <span class="text-indigo-500">{{ user.username }}</span></h1>
+                    <p class="text-gray-400 mt-2">Prêt à briser tes records aujourd'hui ?</p>
+                </header>
 
-<script>
-/* =========================================================
-   PROGRAMME : modifie librement les exercices ici
-   t: "w" = avec charge, "bw" = poids du corps (+ lest optionnel), "time" = en secondes
-   b: groupe musculaire
-   inc: kg à ajouter quand l'objectif de reps est atteint
-   ========================================================= */
-const PROGRAM = {
-  A: { name:"Bas du corps", tag:"Quadris · ischios · fessiers · adducteurs", dur:"~55 min",
-    intro:"Mardi, la séance la plus loin du match : c'est le seul jour où on charge les jambes. 8 à 15 reps, en gardant 1 à 2 reps en réserve.",
-    ex:[
-      {id:"press",  b:"Jambes", n:"Leg press (presse à cuisses)", s:4, r:"8-12", rest:120, t:"w", inc:5, tip:"Pieds largeur d'épaules, descends le plus bas possible sans décoller le bas du dos. Descente en 2 secondes."},
-      {id:"legext", b:"Jambes", n:"Leg extension (quadriceps)", s:3, r:"10-15", rest:75, t:"w", inc:2.5, tip:"Contracte 1 s en haut, redescends lentement. Dernière série presque à l'échec."},
-      {id:"legcurl",b:"Jambes", n:"Leg curl (ischios)", s:3, r:"10-12", rest:75, t:"w", inc:2.5, tip:"Hanches collées au banc, contracte 1 s, retour lent."},
-      {id:"hipthr", b:"Jambes", n:"Hip thrust (fessiers)", s:3, r:"8-12", rest:120, t:"w", inc:5, tip:"Haut du dos sur le banc, menton rentré. Serre les fessiers 1 s en haut."},
-      {id:"calf",   b:"Jambes", n:"Mollets", s:4, r:"10-15", rest:60, t:"w", inc:2.5, tip:"Étirement complet en bas, pause 1 s en haut."},
-      {id:"adduct", b:"Jambes", n:"Adducteurs (machine)", s:3, r:"12-15", rest:60, t:"w", inc:2.5, tip:"Mouvement contrôlé, pas d'à-coups. Protège aussi l'aine pour le hand."}
-    ]},
-  B: { name:"Haut du corps 1", tag:"Pecs · dos · bras", dur:"~65 min",
-    intro:"Jeudi. Séance lourde sur les pecs et le dos, avec un peu de bras et d'épaules.",
-    ex:[
-      {id:"bench",   b:"Pecs", n:"Développé couché", s:4, r:"6-10", rest:150, t:"w", inc:2.5, tip:"Omoplates serrées, la barre touche le bas des pecs. Descente en 2 secondes."},
-      {id:"pullup",  b:"Dos", n:"Tractions (ou tirage vertical)", s:4, r:"8-12", rest:120, t:"bw", inc:2.5, tip:"Tire avec les coudes, poitrine vers la barre. Ajoute du lest quand tu fais 12 reps."},
-      {id:"incline", b:"Pecs", n:"Développé incliné haltères", s:3, r:"8-12", rest:90, t:"w", inc:2, tip:"Poids = 1 haltère. Banc à 30°, étirement complet en bas."},
-      {id:"bbrow",   b:"Dos", n:"Rowing barre (ou machine)", s:3, r:"8-12", rest:90, t:"w", inc:2.5, tip:"Buste penché à 45°, tire la barre vers le nombril."},
-      {id:"lat1",    b:"Épaules", n:"Élévations latérales", s:3, r:"12-15", rest:60, t:"w", inc:1, tip:"Poids = 1 haltère. Monte jusqu'à l'horizontale, sans élan."},
-      {id:"pushdown",b:"Bras", n:"Extension triceps à la poulie", s:3, r:"10-12", rest:60, t:"w", inc:2.5, tip:"Coudes collés au corps, bras tendus en bas."},
-      {id:"dbcurl",  b:"Bras", n:"Curl haltères", s:3, r:"10-12", rest:60, t:"w", inc:1, tip:"Poids = 1 haltère. Sans balancer le buste, descente lente."}
-    ]},
-  C: { name:"Haut du corps 2", tag:"Épaules · dos · bras", dur:"~60 min",
-    intro:"Vendredi, la veille du match : pas de jambes. On retravaille le haut avec d'autres exercices et d'autres angles. Garde 2 reps en réserve, pas d'échec.",
-    ex:[
-      {id:"ohp",     b:"Épaules", n:"Développé militaire haltères assis", s:3, r:"8-10", rest:120, t:"w", inc:2, tip:"Poids = 1 haltère. Descends les haltères au niveau des oreilles."},
-      {id:"row1",    b:"Dos", n:"Rowing haltère un bras", s:3, r:"10-12", rest:90, t:"w", inc:2, tip:"Reps par bras. Tire le coude vers la hanche, étire bien en bas."},
-      {id:"fly",     b:"Pecs", n:"Écarté à la poulie (ou pec deck)", s:3, r:"12-15", rest:60, t:"w", inc:2.5, tip:"Bras légèrement fléchis, serre les pecs 1 s quand les mains se rejoignent."},
-      {id:"srow",    b:"Dos", n:"Tirage horizontal prise serrée", s:3, r:"10-12", rest:75, t:"w", inc:2.5, tip:"Poitrine sortie, serre les omoplates en fin de mouvement."},
-      {id:"lat2",    b:"Épaules", n:"Élévations latérales à la poulie", s:3, r:"12-20", rest:60, t:"w", inc:1, tip:"Tension constante. Les épaules larges viennent surtout de cet exercice."},
-      {id:"facepull",b:"Épaules", n:"Face pull (arrière d'épaule)", s:3, r:"15", rest:60, t:"w", inc:2.5, tip:"Tire vers le front en ouvrant les coudes."},
-      {id:"hammer",  b:"Bras", n:"Curl marteau", s:3, r:"10-12", rest:60, t:"w", inc:1, tip:"Poids = 1 haltère. Travaille le biceps et l'avant-bras."},
-      {id:"ohtri",   b:"Bras", n:"Extension triceps au-dessus de la tête", s:3, r:"10-12", rest:60, t:"w", inc:2.5, tip:"À la poulie ou avec 1 haltère. Étirement complet derrière la tête."}
-    ]}
-};
-const DAYS = ["Dimanche","Lundi","Mardi","Mercredi","Jeudi","Vendredi","Samedi"];
-const DSHORT = ["D","L","M","M","J","V","S"];
-const MUSCLES = ["Pecs","Dos","Jambes","Épaules","Bras","Abdos","Autre"];
-const RESTS = [30,45,60,75,90,120,150,180];
-const CHECK = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="glass-card p-8">
+                        <p class="text-gray-400 text-sm">Niveau</p>
+                        <h2 class="text-5xl font-black mt-2">{{ user.level }}</h2>
+                        <div class="w-full bg-white/10 h-2 mt-4 rounded-full">
+                            <div class="bg-indigo-500 h-full rounded-full" :style="{width: (user.xp/1000)*100 + '%'}"></div>
+                        </div>
+                    </div>
+                    <div class="glass-card p-8">
+                        <p class="text-gray-400 text-sm">Séances/Semaine</p>
+                        <h2 class="text-5xl font-black mt-2">{{ stats.weeklySessions }}</h2>
+                    </div>
+                    <div class="glass-card p-8">
+                        <p class="text-gray-400 text-sm">Volume Total</p>
+                        <h2 class="text-5xl font-black mt-2">{{ stats.totalVolume }} <span class="text-sm">kg</span></h2>
+                    </div>
+                </div>
 
-/* ---------- stockage (localStorage, protégé) ---------- */
-const store = {
-  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
-  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
-};
-let settings = store.get("mh_settings2", { days:{A:2, B:4, C:5}, match:[6] });
-if (!Array.isArray(settings.match)) settings.match = [settings.match];
-let history = store.get("mh_history", {});
-let custom = store.get("mh_custom", {});
-const save = () => store.set("mh_history", history);
-const saveCustom = () => store.set("mh_custom", custom);
-const saveSettings = () => store.set("mh_settings2", settings);
-const state = { tab:"today", pick:null, draft:null };
+                <section class="space-y-4">
+                    <h3 class="text-2xl font-bold">Entraînement du jour</h3>
+                    <div v-if="!activeSession.id" class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div v-for="(day, index) in weekDays" :key="index" 
+                             @click="startWorkout(day.sessions[0])"
+                             class="glass-card p-6 cursor-pointer hover:border-indigo-500 transition">
+                            <h4 class="text-xl font-bold">{{ day.name }}</h4>
+                            <p class="text-gray-500">{{ day.sessions.length > 0 ? day.sessions[0].name : 'Libre' }}</p>
+                        </div>
+                    </div>
+                    <div v-else-if="activeSession.id && !isWarmedUp" class="bg-indigo-900/20 border border-indigo-500/30 p-8 rounded-3xl space-y-6">
+                        <h2 class="text-3xl font-black text-indigo-400">Phase d'Échauffement</h2>
+                        <div class="space-y-4">
+                            <div v-for="(step, idx) in activeWarmup" :key="idx" 
+                                 :class="idx === currentWarmupIdx ? 'border-indigo-500 bg-white/10' : 'opacity-50'"
+                                 class="p-6 rounded-2xl border border-white/10">
+                                <div class="flex justify-between items-center">
+                                    <h4 class="font-bold text-lg">{{ step.name }}</h4>
+                                    <span class="font-bold">{{ step.duration }}</span>
+                                </div>
+                                <p class="text-sm text-gray-400 mb-4">{{ step.instruction }}</p>
+                                <button @click="nextWarmupStep" class="premium-btn w-full">Valider l'étape</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div v-else-if="activeSession.id && isWarmedUp" class="space-y-6">
+                        <div class="flex justify-between items-center">
+                            <h2 class="text-3xl font-black">Séance : {{ activeSession.name }}</h2>
+                            <button @click="resetSession" class="text-red-500 font-bold">Annuler</button>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div v-for="(s, idx) in activeSession.exercises" :key="idx" class="workout-card p-6 rounded-xl flex justify-between items-center">
+                                <h4 class="font-bold text-lg">{{ s.name }}</h4>
+                                <div class="flex gap-3">
+                                    <input v-model.number="s.reps" type="number" class="w-16 bg-white/5 border border-white/10 rounded p-2 text-center" placeholder="Reps">
+                                    <input v-model.number="s.weight" type="number" class="w-20 bg-white/5 border border-white/10 rounded p-2 text-center" placeholder="Kg">
+                                </div>
+                            </div>
+                        </div>
+                        <button @click="completeSession" class="premium-btn w-full py-6 text-2xl">Terminer & Gagner 50 🪙</button>
+                    </div>
+                </section>
+            </div>
 
-/* ---------- utilitaires ---------- */
-const pad = n => String(n).padStart(2,"0");
-const dk = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-const fmt = n => (Math.round(n*100)/100).toString().replace(".", ",");
-const num = v => { const x = parseFloat(String(v).replace(",", ".")); return isNaN(x) ? 0 : x; };
-const repMax = r => parseInt(String(r).split("-").pop(), 10);
-const unit = ex => ex.t === "time" ? "s" : "reps";
-const allIds = () => ["A","B","C", ...Object.keys(custom)];
-const getS = l => PROGRAM[l] || custom[l] || null;
-const nameOf = l => getS(l) ? getS(l).name : "Séance supprimée";
-const tagOf = l => PROGRAM[l] ? l : "P";
-const esc = v => String(v == null ? "" : v).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const sessionFor = wd => [...Object.keys(custom), "A","B","C"].find(l => settings.days[l] === wd) || null;
-const restTxt = r => r >= 60 ? Math.floor(r / 60) + " min" + (r % 60 ? " " + (r % 60) : "") : r + " s";
-const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
+            <!-- PLANNING -->
+            <div v-if="currentView === 'planning'" class="animate-fade space-y-8">
+                <header class="flex justify-between items-end">
+                    <div>
+                        <h1 class="text-4xl font-extrabold">Planning Intelligent</h1>
+                        <p class="text-gray-400">Gère tes séances et ton repos.</p>
+                    </div>
+                    <button @click="addNewSession" class="premium-btn">+ Ajouter séance</button>
+                </header>
+                <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-4">
+                    <div v-for="(day, index) in weekDays" :key="index" class="glass-card p-4 flex flex-col h-72">
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="font-bold text-indigo-400">{{ day.name }}</span>
+                            <span class="text-xs text-gray-500">{{ day.date }}</span>
+                        </div>
+                        <div class="flex-grow overflow-y-auto space-y-2">
+                            <div v-for="(s, sIdx) in day.sessions" :key="sIdx" 
+                                 @click="removeSession(index, sIdx)"
+                                 class="bg-white/5 p-2 rounded-lg text-[10px] border border-white/5 hover:bg-red-900/20 cursor-pointer">
+                                {{ s.name }}
+                            </div>
+                        </div>
+                        <div v-if="day.sessions.length === 0" class="text-[10px] text-gray-600 text-center mt-10">Libre</div>
+                    </div>
+                </div>
+            </div>
 
-function daysToMatch(){
-  const wd = new Date().getDay();
-  let best = 99;
-  settings.match.forEach(m => { const d = (m - wd + 7) % 7; if (d < best) best = d; });
-  return best;
-}
+            <!-- COMMUNITY -->
+            <div v-if="currentView === 'community'" class="animate-fade">
+                <h1 class="text-4xl font-extrabold mb-8">Communauté</h1>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div v-for="u in communityUsers" :key="u.id" class="glass-card p-6 text-center">
+                        <div class="w-16 h-16 bg-indigo-500 rounded-full mx-auto mb-4"></div>
+                        <h3 class="text-xl font-bold">{{ u.username }}</h3>
+                        <p class="text-gray-400">PR: {{ u.pr }}</p>
+                    </div>
+                </div>
+            </div>
 
-function entry(key, l, create){
-  const id = key + "|" + l;
-  if (!history[id] && create){
-    const sets = {};
-    getS(l).ex.forEach(ex => sets[ex.id] = Array.from({length:ex.s}, () => ({w:"", r:"", d:false})));
-    history[id] = { date:key, s:l, sets, fin:false };
-  }
-  return history[id];
-}
+            <!-- SHOP -->
+            <div v-if="currentView === 'shop'" class="animate-fade">
+                <h1 class="text-4xl font-extrabold mb-8">Boutique Cosmétique</h1>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                    <div v-for="item in shopItems" :key="item.id" class="glass-card p-6 text-center">
+                        <div class="text-4xl mb-4">💎</div>
+                        <h3 class="font-bold">{{ item.name }}</h3>
+                        <button @click="buyItem(item)" :disabled="user.coins < item.price"
+                                :class="user.coins >= item.price ? 'premium-btn' : 'bg-gray-800 opacity-50'">
+                            {{ item.price }} 🪙
+                        </button>
+                    </div>
+                </div>
+            </div>
 
-function lastPerf(exId, excludeId){
-  const ids = Object.keys(history).filter(k => k !== excludeId && k < excludeId.split("|")[0] + "~").sort().reverse();
-  for (const id of ids){
-    const sets = history[id].sets[exId];
-    if (sets && sets.some(s => s.d)) return { date:history[id].date, sets:sets.filter(s => s.d) };
-  }
-  return null;
-}
+            <!-- ADMIN -->
+            <div v-if="currentView === 'admin'" class="animate-fade">
+                <div class="bg-red-900/20 border border-red-900/50 p-8 rounded-3xl">
+                    <h1 class="text-4xl font-extrabold text-red-500">Dashboard Administrateur</h1>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mt-10">
+                        <div class="glass-card p-6">
+                            <h3 class="font-bold mb-4">Utilisateurs Inscrits</h3>
+                            <div class="space-y-2">
+                                <div v-for="u in allUsers" :key="u.id" class="flex justify-between p-2 border-b border-white/5">
+                                    <span>{{ u.username }}</span>
+                                    <span class="text-xs text-gray-500">Lvl {{ u.level }}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="glass-card p-6">
+                            <h3 class="font-bold mb-4">Statistiques Globales</h3>
+                            <div class="text-4xl font-black">{{ allUsers.length }}</div>
+                            <p class="text-sm text-gray-400">Utilisateurs sur le réseau</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
 
-function suggest(ex, last){
-  if (!last) return null;
-  const max = repMax(ex.r);
-  const w = Math.max(...last.sets.map(s => num(s.w)));
-  const hit = last.sets.length >= ex.s && last.sets.every(s => num(s.r) >= max);
-  if (ex.t === "time") return hit ? {w, up:true, msg:"Ajoute 5 à 10 secondes."} : {w, msg:`Vise ${max} s sur chaque série.`};
-  if (hit && ex.inc > 0) return {w: w + ex.inc, up:true, msg:`Passe à ${fmt(w + ex.inc)} kg.`};
-  if (hit) return {w, up:true, msg:"Ajoute une ou deux reps, ou du lest."};
-  return {w, msg: w > 0 ? `Reste à ${fmt(w)} kg et vise ${max} reps sur chaque série.` : `Vise ${max} reps sur chaque série.`};
-}
-
-/* ---------- vues ---------- */
-function header(){
-  const m = daysToMatch();
-  document.getElementById("match").textContent = m === 0 ? "Match aujourd'hui" : m === 1 ? "Match demain" : `Match dans ${m} jours`;
-}
-const dateLong = d => { const s = d.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"}); return s.charAt(0).toUpperCase() + s.slice(1); };
-
-function weekStrip(){
-  const now = new Date(), mon = new Date(now);
-  mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-  let h = '<div class="week">';
-  for (let i = 0; i < 7; i++){
-    const d = new Date(mon); d.setDate(mon.getDate() + i);
-    const wd = d.getDay(), l = sessionFor(wd), key = dk(d);
-    const done = Object.values(history).some(e => e.date === key && (e.fin || Object.values(e.sets).some(a => a.some(s => s.d))));
-    const isMatch = settings.match.includes(wd);
-    const inner = isMatch ? '<i class="ball" title="Match"></i>' : l ? tagOf(l) : "";
-    h += `<div class="d ${key === dk(now) ? "is-today" : ""}"><span class="dl">${DSHORT[wd]}</span><span class="dm ${done ? "done" : l ? "plan" : ""}">${inner}</span></div>`;
-  }
-  return h + "</div>";
-}
-
-function switcher(cur){
-  return '<div class="switch">' + allIds().map(l =>
-    `<button class="sw ${cur === l ? "on" : ""}" data-pick="${l}"><b>${tagOf(l)}</b>${esc(nameOf(l))}</button>`).join("") +
-    '<button class="sw add" data-new="1">+ Nouvelle séance</button></div>';
-}
-
-function renderToday(){
-  const now = new Date(), key = dk(now), wd = now.getDay();
-  const planned = sessionFor(wd);
-  const started = allIds().find(l => history[key + "|" + l]);
-  let cur = state.pick || started || planned;
-  if (cur && !getS(cur)){ state.pick = null; cur = planned && getS(planned) ? planned : null; }
-
-  if (!cur){
-    const isMatch = settings.match.includes(wd);
-    let next = null;
-    for (let i = 1; i <= 7 && !next; i++){ const l = sessionFor((wd + i) % 7); if (l) next = {l, d:DAYS[(wd + i) % 7]}; }
-    view.innerHTML = `<section class="head"><p class="kick">${dateLong(now)}</p>
-      <h1>${isMatch ? "Jour de match" : "Repos"}</h1>
-      <p class="sub">${isMatch ? "Pas de muscu aujourd'hui. Bon match." : "Pas de séance prévue aujourd'hui. C'est pendant le repos que le muscle se construit."}${next ? ` Prochaine séance : ${lower(next.d)}, ${esc(lower(nameOf(next.l)))}.` : ""}</p></section>
-      ${weekStrip()}
-      <p class="lbl">Faire une séance quand même</p>${switcher(null)}`;
-    return;
-  }
-
-  const P = getS(cur), id = key + "|" + cur, e = entry(key, cur, true);
-  const total = Math.max(1, P.ex.reduce((a, x) => a + x.s, 0));
-  const done = Object.values(e.sets).reduce((a, arr) => a + arr.filter(s => s.d).length, 0);
-  const m = daysToMatch();
-  const legs = P.ex.filter(x => x.b === "Jambes").length >= 3;
-  const warn = legs && m <= 2 ? `<p class="warn">Match ${m === 0 ? "aujourd'hui" : m === 1 ? "demain" : "dans 2 jours"}. Évite les jambes lourdes : fais plutôt une séance du haut du corps, ou baisse les charges.</p>`
-    : m <= 1 ? `<p class="warn">Match ${m === 0 ? "aujourd'hui" : "demain"}. Garde 2 reps en réserve, pas d'échec.</p>` : "";
-  const dur = P.dur ? `, environ ${P.dur.replace("~", "")}` : "";
-
-  let h = `<section class="head"><p class="kick">${dateLong(now)}</p>
-      <h1>${esc(P.name)}</h1>
-      <p class="sub">${P.ex.length} exercice${P.ex.length > 1 ? "s" : ""}${dur}.${P.intro ? " " + esc(P.intro) : ""}</p>${warn}
-      <div class="prog"><i style="width:${Math.round(done / total * 100)}%"></i></div>
-      <p class="progtxt">${done} série${done > 1 ? "s" : ""} sur ${total}${e.fin ? ", séance terminée" : ""}</p></section>
-    ${weekStrip()}${switcher(cur)}`;
-
-  P.ex.forEach((ex, xi) => {
-    const last = lastPerf(ex.id, id), sug = suggest(ex, last);
-    const sets = e.sets[ex.id] || (e.sets[ex.id] = Array.from({length:ex.s}, () => ({w:"", r:"", d:false})));
-    let prev;
-    if (last){
-      const w = Math.max(...last.sets.map(s => num(s.w)));
-      prev = `La dernière fois : ${ex.t !== "time" && w ? fmt(w) + " kg, " : ""}${last.sets.map(s => s.r || "?").join(" / ")} ${unit(ex)}. <strong class="${sug.up ? "" : "keep"}">${sug.msg}</strong>`;
-    } else if (ex.t !== "w"){
-      prev = "Première fois : fais chaque rep proprement, sans élan.";
-    } else {
-      prev = `Première fois : prends une charge qui te permet ${esc(ex.r)} reps en gardant 1 ou 2 reps en réserve.`;
-    }
-    const ph = sug && sug.w ? fmt(sug.w) : (ex.t === "bw" ? "0" : "");
-    h += `<article class="ex"><header class="exh"><span class="exn">${xi + 1}</span><h2>${esc(ex.n)}</h2><span class="tgt">${ex.s} × ${esc(ex.r)}${ex.t === "time" ? " s" : ""}</span></header>
-      <p class="meta">${ex.b ? ex.b + ", repos " : "Repos "}${restTxt(ex.rest)}</p>
-      ${ex.tip ? `<p class="tip">${esc(ex.tip)}</p>` : ""}
-      <p class="prev">${prev}</p><div class="sets">`;
-    sets.forEach((s, i) => {
-      h += `<div class="set ${s.d ? "done" : ""} ${ex.t === "time" ? "nw" : ""}"><span class="sn">${i + 1}</span>`;
-      if (ex.t !== "time") h += `<label class="f"><input type="number" inputmode="decimal" step="0.5" min="0" data-x="${ex.id}" data-i="${i}" data-f="w" value="${esc(s.w)}" placeholder="${ph}" aria-label="Poids série ${i + 1}"><span>${ex.t === "bw" ? "+kg" : "kg"}</span></label>`;
-      h += `<label class="f"><input type="number" inputmode="numeric" min="0" data-x="${ex.id}" data-i="${i}" data-f="r" value="${esc(s.r)}" placeholder="${repMax(ex.r)}" aria-label="${ex.t === "time" ? "Secondes" : "Reps"} série ${i + 1}"><span>${unit(ex)}</span></label>
-        <button class="ok" data-ok="${ex.id}" data-i="${i}" aria-label="Valider la série ${i + 1}">${CHECK}</button></div>`;
-    });
-    h += "</div></article>";
-  });
-  h += `<div class="end"><button class="btn ${e.fin ? "quiet" : ""}" data-finish="${cur}">${e.fin ? "Séance terminée" : "Terminer la séance"}</button>
-    <button class="link" data-clear="${cur}">Effacer les données de cette séance</button></div>`;
-  view.innerHTML = h;
-  state.cur = cur;
-}
-
-function renderPlan(){
-  let h = `<section class="head"><h1>Programme</h1><p class="sub">Trois séances par semaine, placées autour de ton match. Tu peux aussi créer tes propres séances.</p></section>
-    <h3 class="h3">Ta semaine</h3><ul class="list">`;
-  [1,2,3,4,5,6,0].forEach(wd => {
-    const l = sessionFor(wd);
-    const lab = settings.match.includes(wd) ? "Match" : l ? esc(nameOf(l)) : '<span style="color:var(--mut);font-weight:400">Repos</span>';
-    h += `<li><span>${DAYS[wd]}</span><span>${lab}</span></li>`;
-  });
-  h += `</ul><p class="note">Les jours se changent dans Réglages. Garde les jambes lourdes au moins 3 jours avant le match.</p>`;
-  ["A","B","C"].forEach(l => {
-    const P = PROGRAM[l];
-    h += `<h3 class="h3"><span class="lt">${l}</span>${esc(P.name)}</h3><p class="note">${esc(P.intro)}</p><ul class="list">`;
-    P.ex.forEach(ex => h += `<li><span>${esc(ex.n)}</span><span>${ex.s} × ${esc(ex.r)}${ex.t === "time" ? " s" : ""}</span></li>`);
-    h += `</ul><button class="link blue" data-copy="${l}">Copier et modifier</button>`;
-  });
-  h += `<h3 class="h3">Mes séances</h3>`;
-  const cs = Object.keys(custom);
-  if (!cs.length) h += `<p class="note">Crée une séance avec tes exercices, tes séries et tes reps. Elle apparaîtra dans l'onglet Séance et l'appli suivra tes charges.</p>`;
-  cs.forEach(id => {
-    const P = custom[id], d = settings.days[id];
-    h += `<p style="margin:16px 0 2px;font-weight:700;font-size:17px">${esc(P.name)}</p><p class="note">${d >= 0 ? DAYS[d] : "Pas de jour fixe"}, ${P.ex.length} exercice${P.ex.length > 1 ? "s" : ""}</p><ul class="list">`;
-    P.ex.forEach(ex => h += `<li><span>${esc(ex.n)}</span><span>${ex.s} × ${esc(ex.r)}${ex.t === "time" ? " s" : ""}</span></li>`);
-    h += `</ul><button class="link blue" data-editc="${id}">Modifier</button><button class="link red" data-delc="${id}">Supprimer</button>`;
-  });
-  h += `<button class="btn" data-new="1" style="margin-top:14px">Créer une séance</button>
-    <h3 class="h3">Comment progresser</h3><ul class="tips">
-    <li>Garde la même charge jusqu'à faire le haut de la fourchette sur toutes les séries, puis monte. L'appli te dit quand.</li>
-    <li>Arrête chaque série à 1 ou 2 reps de l'échec. Si tu pouvais en faire 5 de plus, c'est trop léger.</li>
-    <li>Descends en 2 secondes et va chercher l'étirement complet.</li>
-    <li>Une seule séance de jambes lourde par semaine suffit : le hand les fait déjà beaucoup travailler.</li>
-    <li>Mange assez, avec des protéines à chaque repas, et dors 8 à 9 heures.</li>
-    <li>Semaine chargée au hand : enlève une série par exercice plutôt que de sauter la séance.</li>
-  </ul>`;
-  view.innerHTML = h;
-}
-
-function renderHist(){
-  const ids = Object.keys(history).filter(id => Object.values(history[id].sets).some(a => a.some(s => s.d))).sort().reverse();
-  let h = `<section class="head"><h1>Progrès</h1><p class="sub">Ta meilleure charge par exercice et tes dernières séances.</p></section><h3 class="h3">Records</h3>`;
-  let any = false;
-  const seen = new Set();
-  allIds().forEach(l => getS(l).ex.forEach(ex => {
-    if (ex.t === "time" || seen.has(ex.id)) return;
-    seen.add(ex.id);
-    const pts = ids.slice().reverse().map(id => {
-      const a = (history[id].sets[ex.id] || []).filter(s => s.d);
-      return a.length ? Math.max(...a.map(s => num(s.w))) : null;
-    }).filter(v => v !== null && v > 0).slice(-12);
-    if (!pts.length) return;
-    any = true;
-    const mx = Math.max(...pts), mn = Math.min(...pts), W = 84, H = 26;
-    const path = pts.map((v, i) => `${pts.length === 1 ? W / 2 : i * W / (pts.length - 1)},${mx === mn ? H / 2 : H - 3 - (v - mn) / (mx - mn) * (H - 6)}`).join(" ");
-    h += `<div class="row"><div><b>${esc(ex.n)}</b><small>${pts.length} séance${pts.length > 1 ? "s" : ""}, départ à ${fmt(pts[0])} kg</small></div>
-      <svg width="${W}" height="${H}" viewBox="-3 0 ${W + 6} ${H}" aria-hidden="true"><polyline points="${path}" fill="none" stroke="var(--blue)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span class="val">${fmt(mx)} kg</span></div>`;
-  }));
-  if (!any) h += `<p class="empty">Valide ta première série et tes records apparaîtront ici.</p>`;
-  h += `<h3 class="h3">Historique</h3>`;
-  if (!ids.length) h += `<p class="empty">Aucune séance enregistrée.</p>`;
-  ids.slice(0, 40).forEach(id => {
-    const e = history[id], all = Object.values(e.sets).flat().filter(s => s.d);
-    const vol = all.reduce((a, s) => a + num(s.w) * num(s.r), 0);
-    const d = new Date(e.date + "T12:00:00");
-    const ds = d.toLocaleDateString("fr-FR", {weekday:"long", day:"numeric", month:"long"});
-    h += `<div class="row"><div><b>${esc(nameOf(e.s))}</b><small>${ds.charAt(0).toUpperCase() + ds.slice(1)}, ${all.length} série${all.length > 1 ? "s" : ""}${vol ? ", " + fmt(Math.round(vol)) + " kg soulevés" : ""}</small></div>
-      <span class="st">${e.fin ? "Terminée" : "En cours"}</span></div>`;
-  });
-  view.innerHTML = h;
-}
-
-function renderSet(){
-  const opt = sel => `<option value="-1" ${!(sel >= 0) ? "selected" : ""}>Aucun jour</option>` + [1,2,3,4,5,6,0].map(i => `<option value="${i}" ${sel === i ? "selected" : ""}>${DAYS[i]}</option>`).join("");
-  let h = `<section class="head"><h1>Réglages</h1></section><h3 class="h3">Jours d'entraînement</h3>`;
-  allIds().forEach(l => h += `<div class="row"><span>${esc(nameOf(l))}</span><select class="in" data-day="${l}" aria-label="Jour de ${esc(nameOf(l))}">${opt(settings.days[l])}</select></div>`);
-  h += `<p class="note">Mets la séance de jambes au moins 3 jours avant le match.</p>
-    <h3 class="h3">Match</h3>
-    <div class="row"><span>Je joue le</span><select class="in" data-match aria-label="Jour de match">
-      <option value="6" ${settings.match.join() === "6" ? "selected" : ""}>Samedi</option>
-      <option value="0" ${settings.match.join() === "0" ? "selected" : ""}>Dimanche</option>
-      <option value="6,0" ${settings.match.length === 2 ? "selected" : ""}>Samedi ou dimanche</option>
-    </select></div>
-    <h3 class="h3">Sauvegarde</h3>
-    <p class="note">Tes données restent dans ce navigateur. Exporte-les pour les garder ou les passer sur un autre appareil.</p>
-    <button class="link blue" id="exp">Exporter mes données</button>
-    <label class="link blue" style="display:inline-block;cursor:pointer">Importer<input type="file" id="imp" accept=".json,application/json" hidden></label>
-    <button class="link red" id="rst">Tout effacer</button>`;
-  view.innerHTML = h;
-}
-
-/* ---------- séances perso : éditeur ---------- */
-const newEx = () => ({n:"", s:3, r:"8-12", rest:90, t:"w", b:"", id:""});
-function knownEx(){
-  const m = {};
-  allIds().forEach(l => getS(l).ex.forEach(ex => { const k = ex.n.trim().toLowerCase(); if (!m[k]) m[k] = ex; }));
-  return m;
-}
-function startDraft(from, id){
-  const src = from ? getS(from) : null;
-  state.draft = {
-    id: id || null,
-    name: id ? custom[id].name : src ? src.name + " (perso)" : "",
-    day: id && settings.days[id] >= 0 ? settings.days[id] : -1,
-    ex: src ? src.ex.map(x => ({n:x.n, s:x.s, r:x.r, rest:x.rest, t:x.t === "p" ? "w" : x.t, b:x.b && MUSCLES.includes(x.b) ? x.b : "", id:x.id})) : [newEx(), newEx(), newEx()]
-  };
-  state.tab = "edit"; render(); window.scrollTo({top:0});
-}
-function renderEdit(){
-  const D = state.draft;
-  if (!D){ state.tab = "plan"; return renderPlan(); }
-  const sel = (attr, i, list, cur) => `<select class="in" data-e="${attr}" data-i="${i}">${list.map(([v, t]) => `<option value="${v}" ${String(v) === String(cur) ? "selected" : ""}>${t}</option>`).join("")}</select>`;
-  let h = `<section class="head"><h1>${D.id ? "Modifier la séance" : "Nouvelle séance"}</h1></section>
-    <label class="fld">Nom<input class="in" data-d="name" value="${esc(D.name)}" placeholder="Pecs et bras" maxlength="40"></label>
-    <label class="fld">Jour<select class="in" data-d="day"><option value="-1">Pas de jour fixe</option>${[1,2,3,4,5,6,0].map(i => `<option value="${i}" ${+D.day === i ? "selected" : ""}>${DAYS[i]}</option>`).join("")}</select></label>
-    <p class="note">Si une autre séance est prévue ce jour-là, celle-ci la remplace.</p>`;
-  D.ex.forEach((ex, i) => {
-    h += `<div class="edx"><div class="edhead"><b>Exercice ${i + 1}</b><span>
-      <button class="mini" data-mv="-1" data-i="${i}" ${i === 0 ? "disabled" : ""} aria-label="Monter">↑</button><button class="mini" data-mv="1" data-i="${i}" ${i === D.ex.length - 1 ? "disabled" : ""} aria-label="Descendre">↓</button><button class="mini del" data-rm="${i}" aria-label="Retirer l'exercice">×</button></span></div>
-      <label class="fld">Nom de l'exercice<input class="in" list="exlist" data-e="n" data-i="${i}" value="${esc(ex.n)}" placeholder="Développé couché" maxlength="50"></label>
-      <div class="grid2">
-        <label class="fld">Séries<input class="in" type="number" inputmode="numeric" min="1" max="10" data-e="s" data-i="${i}" value="${esc(ex.s)}"></label>
-        <label class="fld">${ex.t === "time" ? "Secondes" : "Reps"}<input class="in" data-e="r" data-i="${i}" value="${esc(ex.r)}" placeholder="8-12" maxlength="7"></label>
-        <label class="fld">Repos${sel("rest", i, RESTS.map(r => [r, restTxt(r)]), ex.rest)}</label>
-        <label class="fld">Type${sel("t", i, [["w","Avec charge"],["bw","Poids du corps"],["time","En secondes"]], ex.t)}</label>
-        <label class="fld" style="grid-column:1/-1">Muscle${sel("b", i, [["","Non précisé"], ...MUSCLES.map(m => [m, m])], ex.b)}</label>
-      </div></div>`;
-  });
-  h += `<button class="link blue" data-addex="1">Ajouter un exercice</button>
-    <button class="btn" data-savedraft="1" style="margin-top:10px">Enregistrer la séance</button>
-    <button class="link" data-canceldraft="1">Annuler</button>
-    <datalist id="exlist">${Object.values(knownEx()).map(x => `<option value="${esc(x.n)}">`).join("")}</datalist>`;
-  view.innerHTML = h;
-}
-function saveDraft(){
-  const D = state.draft;
-  const name = String(D.name || "").trim();
-  const exs = D.ex.filter(x => String(x.n || "").trim());
-  if (!name){ alert("Donne un nom à ta séance."); return; }
-  if (!exs.length){ alert("Ajoute au moins un exercice."); return; }
-  const known = knownEx();
-  const id = D.id || "P" + Date.now().toString(36);
-  const slug = t => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-  const used = new Set();
-  const ex = exs.map(x => {
-    const n = String(x.n).trim(), k = n.toLowerCase();
-    let eid = known[k] ? known[k].id : "c_" + slug(n);
-    while (used.has(eid)) eid += "_2";
-    used.add(eid);
-    const t = ["w","bw","time"].includes(x.t) ? x.t : "w";
-    const r = String(x.r || "").replace(/[^0-9-]/g, "").replace(/^-+|-+$/g, "") || (t === "time" ? "30" : "8-12");
-    return { id:eid, n, s:Math.min(10, Math.max(1, parseInt(x.s, 10) || 3)), r, rest:+x.rest || 90, t, inc: t === "w" ? 2.5 : 0, b: MUSCLES.includes(x.b) ? x.b : "", tip:"" };
-  });
-  const old = custom[id];
-  custom[id] = { name, tag:"", dur:"", intro:"", ex, pal: old ? old.pal : 0 };
-  const day = +D.day;
-  if (day >= 0){ Object.keys(settings.days).forEach(l => { if (l !== id && settings.days[l] === day) settings.days[l] = -1; }); settings.days[id] = day; }
-  else delete settings.days[id];
-  saveCustom(); saveSettings();
-  state.draft = null; state.tab = "plan"; state.pick = null; render(); window.scrollTo({top:0});
-}
-
-function render(){
-  header();
-  document.querySelectorAll(".tabbar button").forEach(b => b.classList.toggle("on", b.dataset.tab === state.tab || (state.tab === "edit" && b.dataset.tab === "plan")));
-  ({today:renderToday, plan:renderPlan, hist:renderHist, set:renderSet, edit:renderEdit})[state.tab]();
-}
-
-/* ---------- événements ---------- */
-const view = document.getElementById("view");
-document.querySelector(".tabbar").addEventListener("click", e => {
-  const b = e.target.closest("button[data-tab]"); if (!b) return;
-  state.tab = b.dataset.tab; render(); window.scrollTo({top:0});
-});
-
-function draftInput(e){
-  const t = e.target, D = state.draft; if (!D) return false;
-  if (t.dataset.d){ D[t.dataset.d] = t.value; return true; }
-  if (t.dataset.e){
-    const ex = D.ex[+t.dataset.i]; ex[t.dataset.e] = t.value;
-    if (t.dataset.e === "n"){ const k = knownEx()[t.value.trim().toLowerCase()]; if (k && !ex.b && MUSCLES.includes(k.b)) ex.b = k.b; }
-    if (t.dataset.e === "t" && e.type === "change") renderEdit();
-    return true;
-  }
-  return false;
-}
-view.addEventListener("input", e => {
-  if (state.tab === "edit"){ draftInput(e); return; }
-  const t = e.target; if (!t.dataset.x) return;
-  const en = entry(dk(new Date()), state.cur, true);
-  en.sets[t.dataset.x][+t.dataset.i][t.dataset.f] = t.value; save();
-});
-
-view.addEventListener("click", e => {
-  const t = e.target.closest("button"); if (!t) return;
-  unlockAudio();
-  if (t.dataset.pick){ state.pick = t.dataset.pick; render(); return; }
-  if (t.dataset.new){ startDraft(null, null); return; }
-  if (t.dataset.copy){ startDraft(t.dataset.copy, null); return; }
-  if (t.dataset.editc){ startDraft(t.dataset.editc, t.dataset.editc); return; }
-  if (t.dataset.delc){
-    if (confirm(`Supprimer la séance « ${custom[t.dataset.delc].name} » ? Ton historique est gardé.`)){ delete custom[t.dataset.delc]; delete settings.days[t.dataset.delc]; saveCustom(); saveSettings(); state.pick = null; render(); }
-    return;
-  }
-  if (state.tab === "edit"){
-    const D = state.draft;
-    if (t.dataset.addex){ D.ex.push(newEx()); renderEdit(); const c = view.querySelectorAll(".edx"); c[c.length - 1].scrollIntoView({behavior:"smooth", block:"center"}); c[c.length - 1].querySelector("input").focus(); return; }
-    if (t.dataset.rm !== undefined){ D.ex.splice(+t.dataset.rm, 1); if (!D.ex.length) D.ex.push(newEx()); renderEdit(); return; }
-    if (t.dataset.mv){ const i = +t.dataset.i, j = i + +t.dataset.mv; [D.ex[i], D.ex[j]] = [D.ex[j], D.ex[i]]; renderEdit(); return; }
-    if (t.dataset.savedraft){ saveDraft(); return; }
-    if (t.dataset.canceldraft){ state.draft = null; state.tab = "plan"; render(); return; }
-  }
-  const key = dk(new Date());
-  if (t.dataset.ok){
-    const en = entry(key, state.cur, true), s = en.sets[t.dataset.ok][+t.dataset.i];
-    const card = t.closest(".set");
-    s.d = !s.d;
-    if (s.d){
-      card.querySelectorAll("input").forEach(inp => { if (!inp.value && inp.placeholder) s[inp.dataset.f] = inp.placeholder.replace(",", "."); });
-      const ex = getS(state.cur).ex.find(x => x.id === t.dataset.ok);
-      startTimer(ex.rest, ex.n);
-    }
-    save(); render(); return;
-  }
-  if (t.dataset.finish){ const en = entry(key, t.dataset.finish, true); en.fin = !en.fin; save(); render(); if (en.fin) window.scrollTo({top:0, behavior:"smooth"}); return; }
-  if (t.dataset.clear){
-    if (confirm("Effacer les données de cette séance pour aujourd'hui ?")){ delete history[key + "|" + t.dataset.clear]; save(); state.pick = null; render(); }
-    return;
-  }
-  if (t.id === "exp"){
-    const blob = new Blob([JSON.stringify({settings, history, custom}, null, 1)], {type:"application/json"});
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `muscu-${key}.json`; a.click();
-    return;
-  }
-  if (t.id === "rst"){ if (confirm("Effacer tout l'historique ? C'est définitif.")){ history = {}; save(); render(); } }
-});
-
-view.addEventListener("change", e => {
-  const t = e.target;
-  if (state.tab === "edit"){ draftInput(e); return; }
-  if (t.dataset.day){ settings.days[t.dataset.day] = +t.value; saveSettings(); state.pick = null; header(); }
-  if (t.dataset.match !== undefined){ settings.match = t.value.split(",").map(Number); saveSettings(); header(); }
-  if (t.id === "imp" && t.files[0]){
-    const r = new FileReader();
-    r.onload = () => { try { const d = JSON.parse(r.result); if (d.history){ history = d.history; save(); } if (d.settings){ settings = d.settings; saveSettings(); } if (d.custom){ custom = d.custom; saveCustom(); } alert("Données importées."); render(); } catch(err){ alert("Ce fichier ne peut pas être importé. Choisis un fichier exporté depuis l'appli."); } };
-    r.readAsText(t.files[0]);
-  }
-});
-
-/* ---------- minuteur de repos ---------- */
-const T = { el:document.getElementById("timer"), val:document.getElementById("tval"), lbl:document.getElementById("tlbl"), bar:document.getElementById("tbar"), end:0, total:0, id:null };
-let actx = null;
-function unlockAudio(){ try { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch(e){} }
-function beep(){
-  try { [0, .25, .5].forEach(dt => { const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(actx.destination);
-    g.gain.setValueAtTime(.25, actx.currentTime + dt); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + dt + .2); o.start(actx.currentTime + dt); o.stop(actx.currentTime + dt + .2); }); } catch(e){}
-  try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch(e){}
-}
-function startTimer(sec, name){
-  T.total = sec; T.end = Date.now() + sec * 1000;
-  T.lbl.textContent = "Repos après " + lower(name.replace(/\s*\(.*\)/, "")); T.el.classList.add("show"); T.el.classList.remove("end");
-  clearInterval(T.id); T.id = setInterval(tick, 250); tick();
-}
-function tick(){
-  const left = Math.max(0, Math.ceil((T.end - Date.now()) / 1000));
-  T.val.textContent = Math.floor(left / 60) + ":" + pad(left % 60);
-  T.bar.style.width = (100 - left / T.total * 100) + "%";
-  if (left === 0){
-    clearInterval(T.id); T.el.classList.add("end"); T.lbl.textContent = "Série suivante"; beep();
-    setTimeout(() => { if (Date.now() >= T.end) T.el.classList.remove("show"); }, 5000);
-  }
-}
-document.getElementById("tplus").onclick = () => { T.end += 15000; T.total += 15; T.el.classList.remove("end"); clearInterval(T.id); T.id = setInterval(tick, 250); tick(); };
-document.getElementById("tstop").onclick = () => { clearInterval(T.id); T.el.classList.remove("show"); };
-
-render();
-</script>
+    <script src="data.js"></script>
+    <script src="app.js"></script>
 </body>
 </html>
