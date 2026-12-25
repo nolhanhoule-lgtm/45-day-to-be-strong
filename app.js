@@ -1,68 +1,183 @@
-const initialData = {
-    user: {
-        username: 'Nolhan',
-        coins: 150,
-        level: 12,
-        xp: 450,
-        avatar: null,
-        badges: [],
-        inventory: []
+const supabaseUrl = 'https://yrisimakcboaoakzerkf.supabase.co'; 
+const supabaseKey = 'sb_publishable_fyK_t8SorQ055hH4ApfRSw_nYuhCoBT';
+
+const supabase = supabase.createClient(supabaseUrl, supabaseKey);
+
+const { createApp } = Vue;
+
+createApp({
+    data() {
+        return {
+            currentView: 'dashboard',
+            user: null, 
+            isAuthenticated: false, // FLAG CRUCIAL pour corriger le bug d'affichage
+            authData: { email: '', password: '' },
+            weekDays: JSON.parse(JSON.stringify(initialData.weekDays)),
+            stats: JSON.parse(JSON.stringify(initialData.stats)),
+            communityUsers: JSON.parse(JSON.stringify(initialData.communityUsers)),
+            shopItems: JSON.parse(JSON.stringify(initialData.shopItems)),
+            activeSession: { id: null, name: '', exercises: [] },
+            activeWarmup: [],
+            currentWarmupIdx: 0,
+            isWarmedUp: false,
+            allUsers: [],
+            loading: true
+        }
     },
-    exercises: [
-        { id: 1, name: 'Développé Couché', muscles: ['Pectoraux', 'Triceps'], difficulty: 'Medium', equipment: 'Barre' },
-        { id: 2, name: 'Squat', muscles: ['Quadriceps', 'Fessiers'], difficulty: 'Hard', equipment: 'Barre' },
-        { id: 3, name: 'Tractions', muscles: ['Dos', 'Biceps'], difficulty: 'Hard', equipment: 'Barre' },
-        { id: 4, name: 'Presse à cuisses', muscles: ['Quadriceps'], difficulty: 'Easy', equipment: 'Machine' },
-        { id: 5, name: 'Curl Biceps', muscles: ['Biceps'], difficulty: 'Easy', equipment: 'Haltères' },
-        { id: 6, name: 'Dips', muscles: ['Triceps', 'Pectoraux'], difficulty: 'Medium', equipment: 'Barre' }
-    ],
-    warmups: {
-        'Push': [
-            { name: 'Rotations épaules', duration: '2 min', reps: '15', instruction: 'Faire des cercles avec les bras' },
-            { name: 'Pompes légères', duration: '3 min', reps: '12', instruction: 'Focus sur l\'amplitude' },
-            { name: 'Échauffement Pectoraux', duration: '5 min', reps: '10', instruction: 'Barre légère, 50% de la charge max' }
-        ],
-        'Pull': [
-            { name: 'Mobilisation scapulaire', duration: '2 min', reps: '15', instruction: 'Mouvements contrôlés' },
-            { name: 'Tirage élastique', duration: '3 min', reps: '15', instruction: 'Activation du grand dorsal' },
-            { name: 'Rowing léger', duration: '5 min', reps: '10', instruction: 'Charge légère' }
-        ],
-        'Legs': [
-            { name: 'Squats sans poids', duration: '3 min', reps: '20', instruction: 'Focus sur la profondeur' },
-            { name: 'Fentes dynamiques', duration: '3 min', reps: '12/jambe', instruction: 'Équilibre et mobilité' },
-            { name: 'Presse légère', duration: '5 min', reps: '12', instruction: 'Montée en charge progressive' }
-        ],
-        'General': [
-            { name: 'Jumping Jacks', duration: '3 min', reps: '30', instruction: 'Augmenter le rythme cardiaque' },
-            { name: 'Rotation hanches', duration: '2 min', reps: '10/côté', instruction: 'Mobiliser les hanches' }
-        ]
+    methods: {
+        navClass(isActive) {
+            return isActive ? 'text-indigo-500' : 'text-gray-400';
+        },
+        // AUTHENTIFICATION
+        async handleAuth() {
+            const { data, error } = await supabase.auth.signInWithPassword({
+                email: this.authData.email,
+                password: this.authData.password
+            });
+            
+            if (error) {
+                alert("Erreur : " + error.message);
+            } else {
+                this.isAuthenticated = true;
+                this.fetchUserProfile(data.user.id);
+            }
+        },
+        async fetchUserProfile(userId) {
+            const { data } = await supabase
+                .from('profiles')
+                .select('*')
+                .eq('id', userId)
+                .single();
+            
+            if (data) {
+                this.user = data;
+                this.loading = false;
+            }
+        },
+        async logout() {
+            await supabase.auth.signOut();
+            this.user = null;
+            this.isAuthenticated = false;
+            this.currentView = 'dashboard';
+        },
+        // PLANNING
+        addNewSession() {
+            const name = prompt("Nom de la séance :");
+            if (name) {
+                this.weekDays[1].sessions.push({name: name});
+                this.saveData();
+            }
+        },
+        removeSession(dayIndex, sessionIndex) {
+            this.weekDays[dayIndex].sessions.splice(sessionIndex, 1);
+            this.saveData();
+        },
+        // WORKOUT FLOW
+        startWorkout(session) {
+            if (!session) return;
+            this.activeSession = {
+                id: Date.now(),
+                name: session.name,
+                exercises: JSON.parse(JSON.stringify(initialData.exercises.slice(0,3)))
+            };
+            
+            let type = 'General';
+            if (session.name.includes('Push')) type = 'Push';
+            if (session.name.includes('Pull')) type = 'Pull';
+            if (session.name.includes('Legs')) type = 'Legs';
+            
+            this.activeWarmup = JSON.parse(JSON.stringify(initialData.warmups[type]));
+            this.currentWarmupIdx = 0;
+            this.isWarmedUp = false;
+        },
+        nextWarmupStep() {
+            if (this.currentWarmupIdx < this.activeWarmup.length - 1) {
+                this.currentWarmupIdx++;
+            } else {
+                this.isWarmedUp = true;
+                alert("Échauffement terminé !");
+            }
+        },
+        async completeSession() {
+            if(confirm("Confirmer la fin de la séance et gagner 50 pièces ?")) {
+                const { error } = await supabase
+                    .from('profiles')
+                    .update({ 
+                        coins: this.user.coins + 50, 
+                        xp: this.user.xp + 100 
+                    })
+                    .eq('id', this.user.id);
+
+                if(!error) {
+                    this.user.coins += 50;
+                    this.user.xp += 100;
+                    if(this.user.xp >= 1000) {
+                        this.user.level++;
+                        this.user.xp = 0;
+                        alert("FÉLICITATIONS ! 🏆");
+                    }
+                    alert("Séance validée !");
+                    this.resetSession();
+                    this.saveData();
+                }
+            }
+        },
+        resetSession() {
+            this.activeSession = { id: null, name: '', exercises: [] };
+            this.activeWarmup = [];
+            this.currentWarmupIdx = 0;
+            this.isWarmedUp = false;
+        },
+        // SHOP
+        async buyItem(item) {
+            if (this.user.coins >= item.price) {
+                const { error } = await supabase
+                    .from('profiles')
+                    .update({ coins: this.user.coins - item.price })
+                    .eq('id', this.user.id);
+
+                if(!error) {
+                    this.user.coins -= item.price;
+                    this.user.inventory.push(item.name);
+                    alert(`Acquis : ${item.name}`);
+                    this.saveData();
+                }
+            } else {
+                alert("Pas assez de coins !");
+            }
+        },
+        // ADMIN
+        async fetchAllUsers() {
+            const { data } = await supabase
+                .from('profiles')
+                .select('*');
+            this.allUsers = data || [];
+        },
+        // PERSISTENCE
+        saveData() {
+            localStorage.setItem('strong45_full_data', JSON.stringify({
+                user: this.user,
+                weekDays: this.weekDays,
+                stats: this.stats
+            }));
+        }
     },
-    weekDays: [
-        { name: 'Lundi', date: '12', sessions: [{name: 'Push A'}] },
-        { name: 'Mardi', date: '13', sessions: [{name: 'Pull A'}] },
-        { name: 'Mercredi', date: '14', sessions: [] },
-        { name: 'Jeudi', date: '15', sessions: [{name: 'Legs A'}] },
-        { name: 'Vendredi', date: '16', sessions: [] },
-        { name: 'Samedi', date: '17', sessions: [] },
-        { name: 'Dimanche', date: '18', sessions: [] }
-    ],
-    stats: {
-        weeklySessions: 4,
-        totalVolume: 12450,
-        history: [
-            { id: 101, exercise: 'Développé Couché', weight: 45, reps: 10, date: '2023-10-20' },
-            { id: 102, exercise: 'Squat', weight: 80, reps: 8, date: '2023-10-21' }
-        ]
-    },
-    communityUsers: [
-        { id: 1, username: 'IronMax', level: 45, pr: '140kg Bench' },
-        { id: 2, username: 'FlexKing', level: 22, pr: '110kg' },
-        { id: 3, username: 'PowerLilly', level: 38, pr: '90kg' }
-    ],
-    shopItems: [
-        { id: 1, name: 'Cadre Or', price: 100, type: 'frame' },
-        { id: 2, name: 'Aura de Feu', price: 250, type: 'aura' },
-        { id: 3, name: 'Badge MVP', price: 500, type: 'badge' },
-        { id: 4, name: 'Thème Néon', price: 150, type: 'theme' }
-    ]
-};
+    mounted() {
+        // Vérification de session automatique au démarrage
+        supabase.auth.getSession().then(({ data: { session } }) => {
+            if (session) {
+                this.isAuthenticated = true;
+                this.fetchUserProfile(session.user.id);
+            }
+        });
+
+        const saved = localStorage.getItem('strong45_full_data');
+        if (saved) {
+            const parsed = JSON.parse(saved);
+            this.weekDays = parsed.weekDays;
+            this.stats = parsed.stats;
+        }
+
+        this.fetchAllUsers();
+    }
+}).mount('#app');
