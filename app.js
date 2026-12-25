@@ -1,3 +1,4 @@
+// CONFIGURATION SUPABASE
 const supabaseUrl = 'https://yrisimakcboaoakzerkf.supabase.co'; 
 const supabaseKey = 'sb_publishable_fyK_t8SorQ055hH4ApfRSw_nYuhCoBT';
 
@@ -9,8 +10,15 @@ createApp({
     data() {
         return {
             currentView: 'dashboard',
-            user: null, 
-            isAuthenticated: false, // FLAG CRUCIAL pour corriger le bug d'affichage
+            isAuthenticated: false, // Initialisé à false pour éviter le double affichage
+            user: {
+                username: 'Chargement...',
+                coins: 0,
+                level: 1,
+                xp: 0,
+                avatar: null,
+                inventory: []
+            },
             authData: { email: '', password: '' },
             weekDays: JSON.parse(JSON.stringify(initialData.weekDays)),
             stats: JSON.parse(JSON.stringify(initialData.stats)),
@@ -28,7 +36,6 @@ createApp({
         navClass(isActive) {
             return isActive ? 'text-indigo-500' : 'text-gray-400';
         },
-        // AUTHENTIFICATION
         async handleAuth() {
             const { data, error } = await supabase.auth.signInWithPassword({
                 email: this.authData.email,
@@ -50,17 +57,17 @@ createApp({
                 .single();
             
             if (data) {
-                this.user = data;
+                this.user = data; // Met à jour l'objet réactif
                 this.loading = false;
             }
         },
         async logout() {
             await supabase.auth.signOut();
-            this.user = null;
+            this.user = { username: 'Chargement...', coins: 0, level: 1, xp: 0, avatar: null, inventory: [] };
             this.isAuthenticated = false;
             this.currentView = 'dashboard';
         },
-        // PLANNING
+        // PLANNING & WORKOUT (Logique inchangée mais avec sauvegarde sécurisée)
         addNewSession() {
             const name = prompt("Nom de la séance :");
             if (name) {
@@ -72,7 +79,6 @@ createApp({
             this.weekDays[dayIndex].sessions.splice(sessionIndex, 1);
             this.saveData();
         },
-        // WORKOUT FLOW
         startWorkout(session) {
             if (!session) return;
             this.activeSession = {
@@ -80,12 +86,10 @@ createApp({
                 name: session.name,
                 exercises: JSON.parse(JSON.stringify(initialData.exercises.slice(0,3)))
             };
-            
             let type = 'General';
             if (session.name.includes('Push')) type = 'Push';
             if (session.name.includes('Pull')) type = 'Pull';
             if (session.name.includes('Legs')) type = 'Legs';
-            
             this.activeWarmup = JSON.parse(JSON.stringify(initialData.warmups[type]));
             this.currentWarmupIdx = 0;
             this.isWarmedUp = false;
@@ -128,7 +132,6 @@ createApp({
             this.currentWarmupIdx = 0;
             this.isWarmedUp = false;
         },
-        // SHOP
         async buyItem(item) {
             if (this.user.coins >= item.price) {
                 const { error } = await supabase
@@ -146,14 +149,10 @@ createApp({
                 alert("Pas assez de coins !");
             }
         },
-        // ADMIN
         async fetchAllUsers() {
-            const { data } = await supabase
-                .from('profiles')
-                .select('*');
+            const { data } = await supabase.from('profiles').select('*');
             this.allUsers = data || [];
         },
-        // PERSISTENCE
         saveData() {
             localStorage.setItem('strong45_full_data', JSON.stringify({
                 user: this.user,
@@ -163,7 +162,7 @@ createApp({
         }
     },
     mounted() {
-        // Vérification de session automatique au démarrage
+        // Gestion de session au démarrage
         supabase.auth.getSession().then(({ data: { session } }) => {
             if (session) {
                 this.isAuthenticated = true;
@@ -171,6 +170,7 @@ createApp({
             }
         });
 
+        // Cache local
         const saved = localStorage.getItem('strong45_full_data');
         if (saved) {
             const parsed = JSON.parse(saved);
